@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -594,10 +595,13 @@
       const driveLinks = linesToArray(document.getElementById(`drivelinks-${id}`)?.value);
       if (!driveLinks.length) return;
 
+      const semaValue = document.getElementById(`semana-${id}`)?.value || '';
+      console.log(`Post ${id} - Semana: "${semaValue}"`); // DEBUG
+
       posts.push({
         ordem: posts.length + 1,
         territorio: document.getElementById(`territorio-${id}`)?.value || '',
-        semana: document.getElementById(`semana-${id}`)?.value || '',
+        semana: semaValue,
         briefing: document.getElementById(`briefing-${id}`)?.value.trim() || '',
         drive_links: driveLinks,
         legenda_instagram: document.getElementById(`legenda-${id}`)?.value.trim() || '',
@@ -615,7 +619,11 @@
 
     try {
       const expiraEm = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString();
-      const rodadaRes = await sbPost('rodadas_apple', { nome, expira_em: expiraEm });
+      const rodadaRes = await sbPost('rodadas_apple', { 
+        nome, 
+        expira_em: expiraEm,
+        nomes_aprovadores: APROVADORES
+      });
       const rodada = Array.isArray(rodadaRes) ? rodadaRes[0] : rodadaRes;
       if (!rodada?.id) throw new Error('Rodada criada sem ID de volta.');
 
@@ -933,6 +941,11 @@
       const rodadas = await sbGet(`rodadas_apple?id=eq.${rodadaId}&select=*`);
       const rodada = rodadas?.[0];
       if (!rodada) throw new Error('Rodada não encontrada');
+
+      // CARREGAR NOMES SALVOS DA RODADA
+      if (rodada.nomes_aprovadores && rodada.nomes_aprovadores.length > 0) {
+        APROVADORES = rodada.nomes_aprovadores;
+      }
 
       if (new Date(rodada.expira_em) < new Date()) {
         document.getElementById('page-container').innerHTML = `
